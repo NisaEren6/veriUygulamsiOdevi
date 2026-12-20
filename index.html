@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Canlı Hava Durumu</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: #f1f5f9; color: #0f172a; display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 16px; }
+    .card { background: white; width: 100%; max-width: 440px; padding: 28px; border-radius: 16px; box-shadow: 0 10px 25px rgba(0,0,0,0.08); text-align: center; }
+    h1 { margin: 0 0 8px; font-size: 24px; color: #1e3a8a; }
+    p.sub { margin: 0 0 20px; color: #64748b; font-size: 14px; }
+    .controls { display: flex; gap: 8px; margin-bottom: 20px; }
+    select, button { padding: 10px 14px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 14px; }
+    select { flex: 1; }
+    button { background: #1e3a8a; color: white; border: none; cursor: pointer; font-weight: 600; }
+    button:hover { background: #1d4ed8; }
+    #status { min-height: 24px; font-size: 14px; font-weight: 500; margin-bottom: 12px; }
+    .loading { color: #2563eb; }
+    .error { color: #dc2626; background: #fef2f2; padding: 10px; border-radius: 8px; border: 1px solid #fecaca; }
+    .result { background: #eff6ff; padding: 20px; border-radius: 12px; display: none; }
+    .temp { font-size: 42px; font-weight: 700; color: #1e3a8a; margin: 8px 0; }
+    .meta { font-size: 14px; color: #475569; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Canlı Hava Durumu</h1>
+    <p class="sub">Open-Meteo API ile anlık veri</p>
+
+    <div class="controls">
+      <select id="sehir">
+        <option value="40.1885,29.0610,Bursa">Bursa</option>
+        <option value="41.0082,28.9784,İstanbul">İstanbul</option>
+        <option value="39.9334,32.8597,Ankara">Ankara</option>
+        <option value="38.4237,27.1428,İzmir">İzmir</option>
+        <option value="hatali">Hata Testi (Geçersiz İstek)</option>
+      </select>
+      <button id="getirBtn">Getir</button>
+    </div>
+
+    <div id="status"></div>
+
+    <div id="sonuc" class="result">
+      <div id="sehirAdi" style="font-weight:600; font-size:18px;"></div>
+      <div id="sicaklik" class="temp"></div>
+      <div id="detay" class="meta"></div>
+    </div>
+  </div>
+
+  <script>
+    const btn = document.getElementById("getirBtn");
+    const sehirSelect = document.getElementById("sehir");
+    const statusDiv = document.getElementById("status");
+    const sonucDiv = document.getElementById("sonuc");
+
+    async function havaGetir() {
+      const val = sehirSelect.value;
+      statusDiv.className = "loading";
+      statusDiv.textContent = "Yükleniyor, lütfen bekleyin...";
+      sonucDiv.style.display = "none";
+
+      try {
+        let url;
+        let ad = "";
+        if (val === "hatali") {
+          url = "https://api.open-meteo.com/v1/forecast?latitude=999&longitude=999&current_weather=true";
+        } else {
+          const [lat, lon, name] = val.split(",");
+          ad = name;
+          url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current_weather=true`;
+        }
+
+        const res = await fetch(url);
+        if (!res.ok) {
+          throw new Error("Sunucudan veri alınamadı (Hata kodu: " + res.status + ")");
+        }
+        const data = await res.json();
+        if (!data.current_weather) {
+          throw new Error("Beklenen hava durumu verisi bulunamadı.");
+        }
+
+        document.getElementById("sehirAdi").textContent = ad;
+        document.getElementById("sicaklik").textContent = data.current_weather.temperature + " °C";
+        document.getElementById("detay").textContent =
+          "Rüzgar Hızı: " + data.current_weather.windspeed + " km/s";
+
+        statusDiv.textContent = "";
+        sonucDiv.style.display = "block";
+      } catch (err) {
+        statusDiv.className = "error";
+        statusDiv.textContent = "Hata oluştu: " + err.message;
+      }
+    }
+
+    btn.addEventListener("click", havaGetir);
+    havaGetir();
+  </script>
+</body>
+</html>
